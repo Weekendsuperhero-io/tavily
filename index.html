@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en" data-glass-tint="carnelian" data-glass="frosted" class="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="What's happening on your San Francisco block right now: permits, 311, live closures, events and hearings, explained with sources." />
+    <title>Block Decoder · What's happening on your SF block</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <!-- Set the mode before first paint (next-themes runs only once React does). Night unless the visitor chose otherwise. -->
+    <script>
+      try {
+        var t = localStorage.getItem("theme");
+        var dark = t === "light" ? false : t === "system" ? matchMedia("(prefers-color-scheme: dark)").matches : true;
+        document.documentElement.classList.toggle("dark", dark);
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

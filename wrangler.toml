@@ -1,0 +1,67 @@
+name = "block-decoder"
+main = "worker/index.ts"
+compatibility_date = "2025-12-01"
+compatibility_flags = ["nodejs_compat"]
+upload_source_maps = true
+
+# The public address. A custom domain: Cloudflare creates and owns the apex DNS record and its certificate, so
+# hero-platform's infrastructure/domains/agentmaestro.app declares no record for it. The agentmaestro.app zone must be in
+# the account Wrangler deploys to.
+routes = [{ pattern = "agentmaestro.app", custom_domain = true }]
+# Only agentmaestro.app serves the app: no block-decoder.<subdomain>.workers.dev copy and no Version preview URLs, so the
+# briefing API, which spends Tavily and Claude credits, has one front door and one rate limit.
+workers_dev = false
+preview_urls = false
+
+# The React page (src/, built by Vite into dist/client) is served as static assets.
+# Unknown paths get index.html (deep links like /?loc=...); /api/* always reaches the Worker, even when typed into the address bar.
+[assets]
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+[vars]
+# A briefing sends Claude about 11,000-14,000 tokens and gets about 1,400 back plus thinking. Per briefing, by list price
+# per million tokens in/out: claude-haiku-5-5 ($0.10/$0.50) under half a cent; claude-sonnet-5-5 ($2/$10) about
+# 5 cents; claude-opus-5-5 ($4/$20) about 10 cents. Haiku has no server-side refusal fallback; the others use one.
+# /api/ask reports the model and tokens of each briefing under "claude".
+CLAUDE_MODEL = "claude-haiku-5-5"
+CLAUDE_EFFORT = "low"        # low keeps the live demo snappy; try "medium" for deeper answers
+CACHE_TTL_SECONDS = "900"
+SYNC_BATCH = "2000"          # rows per dataset per sync run (Workers Paid); on the free plan use 500, its CPU limit is 10 ms
+
+# Each visitor (by IP) gets at most 5 new briefings a minute; each one costs 6 Tavily credits and the Claude tokens
+# above. A cached answer doesn't count. Past the limit /api/ask answers 429. namespace_id is any number unique in
+# the account.
+[[ratelimits]]
+name = "ASK_LIMIT"
+namespace_id = "4101"
+simple = { limit = 5, period = 60 }
+
+# Cloudflare stores the permit and 311 layers in D1, kept fresh by the cron below (without the binding the Worker calls
+# DataSF live). Created 2026-12-12 in WeekendSuperheros Account; a fresh one: npx wrangler d1 create block-decoder --location wnam
+# Tables: npx wrangler d1 migrations apply block-decoder --remote
+[[d1_databases]]
+binding = "DB"
+database_name = "block-decoder"
+database_id = "afdbb7e6-ad26-4b43-9f78-f6bb693c0519"
+migrations_dir = "migrations"
+
+# Every minute. A dataset that's behind syncs a batch on every tick; once caught up it syncs every 15 minutes
+# (IDLE_MINUTES in worker/store.ts). Measured on 2026-12-12 at 2000 rows a batch: permits caught up in 3 ticks (4,133
+# rows), 311 in 17 (32,159 rows). Each synced row writes 4 D1 rows (table, primary key and two indexes): the backfill
+# (90 days of permits, 14 of 311) writes about 145,000 once and each day after about 11,000, well inside the 50 million
+# a month Workers Paid includes. The free plan's 100,000 a day would not fit this backfill.
+[triggers]
+crons = ["* * * * *"]
+
+# Optional: a KV namespace makes the cache survive across isolates (faster repeat demos).
+# Create it with:  npx wrangler kv namespace create CACHE
+# then uncomment and paste the id:
+# [[kv_namespaces]]
+# binding = "CACHE"
+# id = "PASTE_ID_HERE"
+
+# Secrets (never put these in this file):
+#   npx wrangler secret put TAVILY_API_KEY
+#   npx wrangler secret put ANTHROPIC_API_KEY
+#   npx wrangler secret put DATASF_APP_TOKEN   (optional, raises DataSF rate limits)

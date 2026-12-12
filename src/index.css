@@ -1,0 +1,114 @@
+/* The Sistine theme (src/app/globals.css, written by `shadcn add @sistine/theme`) brings Tailwind with it.
+   Re-run that command to update the theme; keep Block Decoder's own rules here. */
+@import "./app/globals.css";
+@import "@fontsource-variable/geist";
+
+@theme {
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow: hidden;
+}
+
+/* ── Leaflet, dressed in the theme ─────────────────────────────────────────── */
+
+.leaflet-container {
+  font: inherit;
+  background: var(--background);
+}
+
+/* Popups read as Sistine popovers: the theme's popover colours, its radius and its glass shadow. */
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: var(--popover);
+  color: var(--popover-foreground);
+  box-shadow: var(--glass-shadow);
+}
+.leaflet-popup-content-wrapper {
+  border-radius: calc(var(--radius) + 2px);
+  border: 1px solid color-mix(in oklch, var(--foreground) 12%, transparent);
+}
+.leaflet-popup-content {
+  margin: 12px 14px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.leaflet-container a.leaflet-popup-close-button {
+  color: var(--muted-foreground);
+}
+.leaflet-container a {
+  color: var(--primary);
+}
+
+.leaflet-control-zoom.leaflet-bar {
+  border: 1px solid color-mix(in oklch, var(--foreground) 14%, transparent);
+  box-shadow: var(--glass-shadow);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+.leaflet-control-zoom.leaflet-bar a {
+  background: var(--popover);
+  color: var(--popover-foreground);
+  border-color: color-mix(in oklch, var(--foreground) 12%, transparent);
+}
+
+.leaflet-control-attribution.leaflet-control {
+  background: color-mix(in oklch, var(--background) 70%, transparent);
+  color: var(--muted-foreground);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border-top-left-radius: 6px;
+}
+
+/* The raster fallback (no WebGL): OpenStreetMap's tiles are softened a touch by day so the glass reads over them. */
+.bd-tiles-day {
+  filter: saturate(0.85) brightness(1.02);
+}
+/* OpenStreetMap has no night style: invert it and turn the hues back, so water stays blue and parks green. */
+.bd-tiles-night {
+  filter: invert(1) hue-rotate(180deg) brightness(0.88) contrast(0.9) saturate(0.55);
+}
+
+/* On a phone the panel covers the bottom of the map; lift the zoom buttons and the attribution above it. */
+@media (max-width: 767px) {
+  .leaflet-bottom {
+    bottom: calc(58dvh + 0.75rem);
+  }
+}
+
+/* The happening-now markers pulse, so live items are the first thing the eye finds. Motion follows the theme's dial. */
+@keyframes bd-pulse {
+  0% {
+    stroke-width: 2;
+    stroke-opacity: 0.9;
+  }
+  70% {
+    stroke-width: 14;
+    stroke-opacity: 0;
+  }
+  100% {
+    stroke-width: 2;
+    stroke-opacity: 0;
+  }
+}
+.bd-live-marker {
+  animation: bd-pulse 2.4s ease-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion]) .bd-live-marker {
+    animation: none;
+  }
+}
+:root[data-motion="no"] .bd-live-marker {
+  animation: none;
+}
